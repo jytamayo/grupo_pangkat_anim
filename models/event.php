@@ -1,0 +1,41 @@
+<?php
+class Event {
+    private $conn;
+    private $table_name = "events";
+
+    public $id;
+    public $title;
+    public $event_date;
+    public $location;
+
+    public function __construct($db) {
+        $this->conn = $db;
+    }
+
+    function read() {
+        $query = "SELECT id, title, event_date, location FROM " . $this->table_name;
+        $stmt = $this->conn->prepare($query);
+        $stmt->execute();
+        return $stmt;
+    }
+    function create() {
+        $query = "INSERT INTO " . $this->table_name . " 
+                  SET title=:title, event_date=:event_date, location=:location";
+
+        $stmt = $this->conn->prepare($query);
+
+        $this->title = htmlspecialchars(strip_tags($this->title));
+        $this->event_date = htmlspecialchars(strip_tags($this->event_date));
+        $this->location = htmlspecialchars(strip_tags($this->location));
+
+        $stmt->bindParam(":title", $this->title);
+        $stmt->bindParam(":event_date", $this->event_date);
+        $stmt->bindParam(":location", $this->location);
+
+        if($stmt->execute()) {
+            return true;
+        }
+        return false;
+    }
+}
+?>
