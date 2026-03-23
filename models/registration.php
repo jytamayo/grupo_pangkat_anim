@@ -13,7 +13,10 @@ class Registration {
     }
 
     function create() {
-        $query = "INSERT INTO " . $this->table_name . " SET event_id=:event_id, participant_id=:participant_id";
+
+        $query = "INSERT INTO " . $this->table_name . " (event_id, participant_id) 
+                  VALUES (:event_id, :participant_id)";
+        
         $stmt = $this->conn->prepare($query);
 
         $stmt->bindParam(":event_id", $this->event_id);
@@ -26,22 +29,24 @@ class Registration {
     }
 
     function getParticipantsByEvent($event_id) {
+  
         $query = "SELECT p.full_name, p.email 
                   FROM participants p
-                  JOIN registrations r ON p.id = r.participant_id
-                  WHERE r.event_id = ?";
-        
+                 JOIN " . $this->table_name . " r ON p.id = r.participant_id
+                  WHERE r.event_id = :event_id";
+    
         $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(1, $event_id);
+        $stmt->bindParam(':event_id', $event_id);
         $stmt->execute();
         return $stmt;
     }
 
     function getMostPopularEvent() {
+
         $query = "SELECT e.title, COUNT(r.id) as total_registrations 
                   FROM events e
                   LEFT JOIN registrations r ON e.id = r.event_id
-                  GROUP BY e.id
+                  GROUP BY e.id, e.title
                   ORDER BY total_registrations DESC
                   LIMIT 1";
         
@@ -49,6 +54,7 @@ class Registration {
         $stmt->execute();
         return $stmt;
     }
+
     public function getTotalCount() {
         $query = "SELECT COUNT(*) as total FROM " . $this->table_name;
         $stmt = $this->conn->prepare($query);
